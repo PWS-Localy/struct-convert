@@ -1,5 +1,5 @@
 
-import type {TypeSchema,FieldSchema} from "../inference/schema";
+import type {TypeSchema,FieldSchema} from "../../inference/schema";
 
 export type GoUnionStrategy = "any" | "error";
 
