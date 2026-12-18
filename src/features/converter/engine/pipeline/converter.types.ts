@@ -11,18 +11,21 @@ export interface ConverterOptions {
   language?: ConverterLanguage;
   structName?: string;
   jsonTag?: boolean;
+  bsonTag?: boolean;
   omitempty?: boolean;
-  pointerForNullable?: boolean;
   unionStrategy?: "any" | "error";
+  pointerStrategy?: "never" | "missing" | "nullable" | "both";
+
 }
 
 export interface NormalizedConverterOptions {
   language: ConverterLanguage;
   structName: string;
   jsonTag: boolean;
+  bsonTag: boolean;
   omitempty: boolean;
-  pointerForNullable: boolean;
-  unionStrategy: "any" | "error";
+  unionStrategy: "any" | "error"; 
+  pointerStrategy: "never" | "missing" | "nullable" | "both";
 }
 
 export interface ConverterSuccessData {

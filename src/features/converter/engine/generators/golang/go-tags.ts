@@ -1,7 +1,12 @@
+
 export interface GoTagOptions {
   optional?: boolean;
   jsonName?: string;
+  bsonName?: string;
+
   json?: boolean;
+  bson?: boolean;
+
   omitempty?: boolean;
 }
 
@@ -9,18 +14,38 @@ function escapeTagValue(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
+function buildTagValue(
+  name: string,
+  options: GoTagOptions,
+): string {
+  const parts = [escapeTagValue(name)];
+
+  if (options.optional || options.omitempty) {
+    parts.push("omitempty");
+  }
+
+  return parts.join(",");
+}
+
 export function buildGoTags(
   fieldName: string,
   options: GoTagOptions = {},
 ): string {
-  if (options.json === false) return "";
+  const tags: string[] = [];
 
-  const jsonName = escapeTagValue(options.jsonName ?? fieldName);
-  const parts = [jsonName];
+  if (options.json !== false) {
+    tags.push(
+      `json:"${buildTagValue(options.jsonName ?? fieldName, options)}"`,
+    );
+  }
 
-  if (options.optional || options.omitempty) parts.push("omitempty");
+  if (options.bson === true) {
+    tags.push(
+      `bson:"${buildTagValue(options.bsonName ?? fieldName, options)}"`,
+    );
+  }
 
-  return `json:"${parts.join(",")}"`;
+  return tags.join(" ");
 }
 
 export function formatGoTag(

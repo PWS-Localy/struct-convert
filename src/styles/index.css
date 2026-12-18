@@ -1,0 +1,7 @@
+/* Global styles for Struct Converter */
+@import url('./variables.css');
+@import url('./base.css');
+@import url('./layout.css');
+@import url('./components.css');
+@import url('./converter.css');
+@import url('./responsive.css');

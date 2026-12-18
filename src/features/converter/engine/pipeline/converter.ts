@@ -11,16 +11,15 @@ import type {
   NormalizedConverterOptions,
 } from "./converter.types";
 
-function normalizeOptions(
-  options: ConverterOptions = {},
-): NormalizedConverterOptions {
+function normalizeOptions(options: ConverterOptions = {},): NormalizedConverterOptions {
   return {
     language: options.language ?? "golang",
     structName: options.structName ?? "Root",
     jsonTag: options.jsonTag ?? true,
+    bsonTag: options.bsonTag ?? false,
     omitempty: options.omitempty ?? false,
-    pointerForNullable: options.pointerForNullable ?? true,
     unionStrategy: options.unionStrategy ?? "any",
+    pointerStrategy: options.pointerStrategy ?? "both",
   };
 }
 
@@ -64,7 +63,7 @@ export function convertJsonToGo(
   }
 
   try {
-    const parsed = parseJson(input.input);
+   const parsed = parseJson(input.input);
 
     if (!parsed.success) {
       return {
@@ -77,16 +76,17 @@ export function convertJsonToGo(
       };
     }
 
-    const inference = inferSchema(parsed.value);
+    // ส่งเฉพาะ JSON Data เข้า Type Inference
+    const inference = inferSchema(parsed.value.data);
+
     const goSchema = toGoSchema(inference.schema);
 
     const code = generateGo(goSchema, {
       rootName: normalized.structName,
       jsonTags: normalized.jsonTag,
+      bsonTags: normalized.bsonTag,
       omitempty: normalized.omitempty,
-      pointerStrategy: normalized.pointerForNullable
-        ? "both"
-        : "never",
+      pointerStrategy: normalized.pointerStrategy,
     });
 
     return {

@@ -1,5 +1,5 @@
 
-import type {TypeSchema,FieldSchema} from "../../inference/schema";
+import type { TypeSchema, FieldSchema } from "../../inference/schema";
 
 export type GoUnionStrategy = "any" | "error";
 
@@ -42,8 +42,16 @@ export function mapGoType(
     case "any":
       return "any";
 
-    case "object":
-      return context.resolveObjectTypeName?.(path) ?? "map[string]any";
+    case "object": {
+      const hasProperties = Object.keys(schema.properties).length > 0;
+
+      if (!hasProperties) {
+        return "map[string]any";
+      }
+
+      return context.resolveObjectTypeName?.(path)
+        ?? "map[string]any";
+    }
 
     case "array": {
       const itemType = mapGoType(
@@ -74,7 +82,11 @@ export function mapGoType(
   }
 }
 
-export function mapGoFieldType(field: FieldSchema,context: GoTypeMapperContext = {},options: GoTypeMapperOptions = {},): string {
+export function mapGoFieldType(
+  field: FieldSchema,
+  context: GoTypeMapperContext = {},
+  options: GoTypeMapperOptions = {},
+): string {
   const baseType = mapGoType(field.type, context, options);
 
   if (field.optional || field.nullable) {

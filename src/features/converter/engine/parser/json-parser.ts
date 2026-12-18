@@ -70,6 +70,44 @@ function getLineAndColumn(
   };
 }
 
+// export function parseJson(input: string): ParseJsonResult {
+//   if (input.trim().length === 0) {
+//     return {
+//       success: false,
+//       error: new JsonInputError("กรุณาป้อน JSON ก่อนเริ่มแปลงข้อมูล", {
+//         line: 1,
+//         column: 1,
+//         position: 0,
+//       }),
+//     };
+//   }
+
+//   try {
+//     const data: JsonValue = JSON.parse(input) as JsonValue;
+
+//     return {
+//       success: true,
+//       value: {
+//         data,
+//         rootKind: getRootKind(data),
+//       },
+//     };
+//   } catch (cause) {
+//     const nativeMessage =
+//       cause instanceof Error ? cause.message : "Invalid JSON input";
+//     const position = extractPosition(nativeMessage);
+//     const location = getLineAndColumn(input, position);
+
+//     return {
+//       success: false,
+//       error: new JsonInputError(
+//         `รูปแบบ JSON ไม่ถูกต้อง: ${nativeMessage}`,
+//         { ...location, position },
+//       ),
+//     };
+//   }
+// }
+
 export function parseJson(input: string): ParseJsonResult {
   if (input.trim().length === 0) {
     return {

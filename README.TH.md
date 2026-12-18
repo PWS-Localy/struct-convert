@@ -97,6 +97,13 @@ src/
 |
 ├── service/ ( Business Logic / API )
 |
+├── styles/ css
+│   ├── index.css       ( รวม CSS ทั้งหมด)
+│   ├── variables.css 	( สี, Font, Border, Radius, Shadow)
+│   ├── global.css      ( Reset, Body, Button, Input )
+│   ├── layout.css      ( App Shell, Header, Container, Footer)
+│   ├── components.css  ( Settings, Buttons, Cards, Toolbar)
+│   └── editor.css      ( JSON Editor, Go Viewer, Code Output)
 │
 ├── lib/
 ├── utils/

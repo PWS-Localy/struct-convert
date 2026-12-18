@@ -1,0 +1,35 @@
+@media (max-width: 1000px) {
+  .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .checkbox-group { justify-content: flex-start; }
+}
+@media (max-width: 760px) {
+  .page-container { width: min(100% - 32px, 620px); padding-top: 22px; }
+  .app-header { align-items: flex-start; }
+  .version-pill { padding: 8px 10px; font-size: 10px; }
+  .brand-mark { width: 44px; height: 44px; border-radius: 13px; }
+  .brand-title-row h1 { font-size: 22px; }
+  .eyebrow-badge { font-size: 8px; }
+  .workspace-heading { align-items: flex-start; flex-direction: column; margin-top: 25px; }
+  .example-button { align-self: flex-start; }
+  .editor-grid { grid-template-columns: 1fr; gap: 14px; }
+  .toolbar-card { align-items: stretch; flex-direction: column; }
+  .toolbar-actions { justify-content: flex-end; }
+}
+@media (max-width: 520px) {
+  .page-container { width: calc(100% - 24px); }
+  .app-header { flex-direction: column; gap: 14px; }
+  .brand-lockup { gap: 11px; }
+  .brand-title-row { gap: 7px; }
+  .brand-title-row h1 { font-size: 20px; }
+  .brand-copy p { font-size: 11px; }
+  .version-pill { align-self: flex-start; }
+  .settings-card { padding: 15px 13px; }
+  .settings-grid { grid-template-columns: 1fr; gap: 12px; }
+  .checkbox-group { min-height: 48px; }
+  .panel-header { min-height: 60px; padding-inline: 12px; }
+  .editor-surface, .output-surface, .code-textarea { min-height: 310px; }
+  .line-numbers, .code-textarea, .code-output { font-size: 11px; }
+  .toolbar-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .toolbar-actions .button-primary { grid-column: 1 / -1; }
+  .app-footer { align-items: flex-start; flex-direction: column; }
+}

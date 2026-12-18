@@ -18,6 +18,7 @@ export interface GoGeneratorOptions {
   packageName?: string;
   rootName?: string;
   jsonTags?: boolean;
+  bsonTags?: boolean;
   omitempty?: boolean;
   pointerStrategy?: "never" | "missing" | "nullable" | "both";
   variableName?: string;
@@ -26,7 +27,7 @@ export interface GoGeneratorOptions {
 interface RenderContext {
   declarations: string[];
   usedTypeNames: Set<string>;
-  options: Required<Pick<GoGeneratorOptions, "jsonTags" | "omitempty" | "pointerStrategy">>;
+  options: Required<Pick<GoGeneratorOptions, "jsonTags"| "bsonTags" | "omitempty" | "pointerStrategy">>;
 }
 
 function goBaseType(schema: GoSchema, suggestedName: string, ctx: RenderContext): string {
@@ -40,7 +41,12 @@ function goBaseType(schema: GoSchema, suggestedName: string, ctx: RenderContext)
       return "any";
     case "array":
       return `[]${goBaseType(schema.items, `${suggestedName}Item`, ctx)}`;
+    // case "object":
+    //   return renderObject(schema, suggestedName, ctx);
     case "object":
+      if (Object.keys(schema.properties ?? {}).length === 0) {
+        return "map[string]any";
+      }
       return renderObject(schema, suggestedName, ctx);
     default: {
       const exhaustive: never = schema;
@@ -54,37 +60,65 @@ function renderObject(
   suggestedName: string,
   ctx: RenderContext,
 ): string {
-  const typeName = uniqueGoName(toGoTypeName(suggestedName), ctx.usedTypeNames);
+  const typeName = uniqueGoName(
+    toGoTypeName(suggestedName),
+    ctx.usedTypeNames,
+  );
+
   const lines: string[] = [];
 
-  for (const [sourceName, field] of Object.entries(schema.properties ?? {})) {
-    const fieldName = uniqueGoName(sourceName, new Set(
-      lines.map((line) => line.trim().split(/\s+/)[0]).filter(Boolean),
-    ));
-    let fieldType = goBaseType(field.type, `${typeName}${fieldName}`, ctx);
+  for (const [sourceName, field] of Object.entries(
+    schema.properties ?? {},
+  )) {
+    const fieldName = uniqueGoName(
+      sourceName,
+      new Set(
+        lines
+          .map((line) => line.trim().split(/\s+/)[0])
+          .filter(Boolean),
+      ),
+    );
+
+    let fieldType = goBaseType(
+      field.type,
+      `${typeName}${fieldName}`,
+      ctx,
+    );
 
     const usePointer =
-      ctx.options.pointerStrategy === "both" && (field.optional || field.nullable) ||
-      ctx.options.pointerStrategy === "missing" && field.optional ||
-      ctx.options.pointerStrategy === "nullable" && field.nullable;
+      (ctx.options.pointerStrategy === "both" &&
+        (field.optional || field.nullable)) ||
+      (ctx.options.pointerStrategy === "missing" &&
+        field.optional) ||
+      (ctx.options.pointerStrategy === "nullable" &&
+        field.nullable);
 
-    if (usePointer && fieldType !== "any" && !fieldType.startsWith("*")) {
+    if (
+      usePointer &&
+      fieldType !== "any" &&
+      !fieldType.startsWith("*")
+    ) {
       fieldType = `*${fieldType}`;
     }
 
-    const tag = ctx.options.jsonTags
-      ? formatGoTag(sourceName, {
-          jsonName: sourceName,
-          optional: ctx.options.omitempty && field.optional,
-        })
-      : "";
+    const tag = formatGoTag(sourceName, {
+      json: ctx.options.jsonTags,
+      bson: ctx.options.bsonTags,
+      jsonName: sourceName,
+      bsonName: sourceName,
+      omitempty: ctx.options.omitempty,
+      optional: field.optional,
+    });
 
-    lines.push(`\t${fieldName} ${fieldType}${tag ? ` ${tag}` : ""}`);
+    lines.push(
+      `\t${fieldName} ${fieldType}${tag ? ` ${tag}` : ""}`,
+    );
   }
 
   ctx.declarations.push(
     `type ${typeName} struct {\n${lines.join("\n")}\n}`,
   );
+
   return typeName;
 }
 
@@ -97,6 +131,7 @@ export function generateGo(
     usedTypeNames: new Set<string>(),
     options: {
       jsonTags: options.jsonTags ?? true,
+      bsonTags: options.bsonTags ?? true,
       omitempty: options.omitempty ?? true,
       pointerStrategy: options.pointerStrategy ?? "both",
     },
@@ -116,8 +151,8 @@ export function generateGo(
   }
 
   const body = [...ctx.declarations, rootDeclaration].filter(Boolean).join("\n\n");
-  const packageName = options.packageName ?? "models";
+  // const packageName = options.packageName ?? "models";
 
-  return `package ${packageName}\n\n${body}\n`;
+  return `${body}`;
 }
 
