@@ -20,7 +20,7 @@ function buildTagValue(
 ): string {
   const parts = [escapeTagValue(name)];
 
-  if (options.optional || options.omitempty) {
+  if (options.omitempty) {
     parts.push("omitempty");
   }
 

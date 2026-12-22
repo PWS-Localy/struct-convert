@@ -21,13 +21,15 @@ export interface GoGeneratorOptions {
   bsonTags?: boolean;
   omitempty?: boolean;
   pointerStrategy?: "never" | "missing" | "nullable" | "both";
+  unionStrategy?: "any" | "error";
   variableName?: string;
+  includeVariable?: boolean;
 }
 
 interface RenderContext {
   declarations: string[];
   usedTypeNames: Set<string>;
-  options: Required<Pick<GoGeneratorOptions, "jsonTags"| "bsonTags" | "omitempty" | "pointerStrategy">>;
+  options: Required<Pick<GoGeneratorOptions, "jsonTags" | "bsonTags" | "omitempty" | "pointerStrategy" | "unionStrategy">>;
 }
 
 function goBaseType(schema: GoSchema, suggestedName: string, ctx: RenderContext): string {
@@ -37,12 +39,14 @@ function goBaseType(schema: GoSchema, suggestedName: string, ctx: RenderContext)
     case "number": return schema.integer ? "int64" : "float64";
     case "null":
     case "any":
+      return "any";
     case "union":
+      if (ctx.options.unionStrategy === "error") {
+        throw new Error(`Union type is not supported for Go at ${suggestedName}`);
+      }
       return "any";
     case "array":
       return `[]${goBaseType(schema.items, `${suggestedName}Item`, ctx)}`;
-    // case "object":
-    //   return renderObject(schema, suggestedName, ctx);
     case "object":
       if (Object.keys(schema.properties ?? {}).length === 0) {
         return "map[string]any";
@@ -65,19 +69,16 @@ function renderObject(
     ctx.usedTypeNames,
   );
 
-  const lines: string[] = [];
+  // Reserve the declaration slot before rendering children so the parent struct
+  // is always emitted before any nested structs discovered in its fields.
+  const declarationIndex = ctx.declarations.length;
+  ctx.declarations.push("");
 
-  for (const [sourceName, field] of Object.entries(
-    schema.properties ?? {},
-  )) {
-    const fieldName = uniqueGoName(
-      sourceName,
-      new Set(
-        lines
-          .map((line) => line.trim().split(/\s+/)[0])
-          .filter(Boolean),
-      ),
-    );
+  const lines: string[] = [];
+  const usedFieldNames = new Set<string>();
+
+  for (const [sourceName, field] of Object.entries(schema.properties ?? {})) {
+    const fieldName = uniqueGoName(sourceName, usedFieldNames);
 
     let fieldType = goBaseType(
       field.type,
@@ -115,9 +116,8 @@ function renderObject(
     );
   }
 
-  ctx.declarations.push(
-    `type ${typeName} struct {\n${lines.join("\n")}\n}`,
-  );
+  ctx.declarations[declarationIndex] =
+    `type ${typeName} struct {\n${lines.join("\n")}\n}`;
 
   return typeName;
 }
@@ -131,9 +131,10 @@ export function generateGo(
     usedTypeNames: new Set<string>(),
     options: {
       jsonTags: options.jsonTags ?? true,
-      bsonTags: options.bsonTags ?? true,
-      omitempty: options.omitempty ?? true,
+      bsonTags: options.bsonTags ?? false,
+      omitempty: options.omitempty ?? false,
       pointerStrategy: options.pointerStrategy ?? "both",
+      unionStrategy: options.unionStrategy ?? "any",
     },
   };
 
@@ -145,14 +146,15 @@ export function generateGo(
   } else if (schema.type === "array") {
     const itemName = rootName;
     const itemType = goBaseType(schema.items, itemName, ctx);
-    rootDeclaration = `var ${options.variableName ?? `${itemName[0].toLowerCase()}${itemName.slice(1)}s`} []${itemType}`;
+    if (options.includeVariable) {
+      const defaultVariableName = `${itemName[0].toLowerCase()}${itemName.slice(1)}s`;
+      rootDeclaration = `var ${options.variableName ?? defaultVariableName} []${itemType}`;
+    }
   } else {
     rootDeclaration = `type ${rootName} ${goBaseType(schema, rootName, ctx)}`;
   }
 
   const body = [...ctx.declarations, rootDeclaration].filter(Boolean).join("\n\n");
-  // const packageName = options.packageName ?? "models";
-
   return `${body}`;
 }
 

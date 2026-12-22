@@ -21,7 +21,7 @@ export function inferObject(
   }
 
   const properties = Object.fromEntries(
-    [...keys].sort().map((key) => {
+    [...keys].map((key) => {
       const fieldValues = values
         .filter((value) => Object.prototype.hasOwnProperty.call(value, key))
         .map((value) => value[key]);

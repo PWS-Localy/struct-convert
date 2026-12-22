@@ -14,12 +14,13 @@ import type {
 function normalizeOptions(options: ConverterOptions = {},): NormalizedConverterOptions {
   return {
     language: options.language ?? "golang",
-    structName: options.structName ?? "Root",
+    structName: options.structName ?? "Example",
     jsonTag: options.jsonTag ?? true,
     bsonTag: options.bsonTag ?? false,
     omitempty: options.omitempty ?? false,
     unionStrategy: options.unionStrategy ?? "any",
     pointerStrategy: options.pointerStrategy ?? "both",
+    includeVariable: options.includeVariable ?? false,
   };
 }
 
@@ -87,6 +88,8 @@ export function convertJsonToGo(
       bsonTags: normalized.bsonTag,
       omitempty: normalized.omitempty,
       pointerStrategy: normalized.pointerStrategy,
+      unionStrategy: normalized.unionStrategy,
+      includeVariable: normalized.includeVariable,
     });
 
     return {

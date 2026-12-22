@@ -18,11 +18,13 @@ const SAMPLE_JSON = `{
 
 export default function App() {
   const converter = useConverter({
-    structName: "Root",
+    structName: "Example",
     jsonTag: true,
-    omitempty: true,
-    pointerForNullable: true,
+    omitempty: false,
+    pointerStrategy: "both",
+    bsonTag: false,
     unionStrategy: "any",
+    includeVariable: false,
   });
 
   return (

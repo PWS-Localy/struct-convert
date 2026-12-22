@@ -15,7 +15,7 @@ export interface ConverterOptions {
   omitempty?: boolean;
   unionStrategy?: "any" | "error";
   pointerStrategy?: "never" | "missing" | "nullable" | "both";
-
+  includeVariable?: boolean;
 }
 
 export interface NormalizedConverterOptions {
@@ -24,8 +24,9 @@ export interface NormalizedConverterOptions {
   jsonTag: boolean;
   bsonTag: boolean;
   omitempty: boolean;
-  unionStrategy: "any" | "error"; 
+  unionStrategy: "any" | "error";
   pointerStrategy: "never" | "missing" | "nullable" | "both";
+  includeVariable: boolean;
 }
 
 export interface ConverterSuccessData {

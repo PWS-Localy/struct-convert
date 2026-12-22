@@ -1,5 +1,6 @@
 @media (max-width: 1000px) {
-  .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-options { align-items: flex-start; flex-direction: column; gap: 10px; }
   .checkbox-group { justify-content: flex-start; }
 }
 @media (max-width: 760px) {
@@ -24,8 +25,10 @@
   .brand-copy p { font-size: 11px; }
   .version-pill { align-self: flex-start; }
   .settings-card { padding: 15px 13px; }
-  .settings-grid { grid-template-columns: 1fr; gap: 12px; }
-  .checkbox-group { min-height: 48px; }
+  .settings-fields { grid-template-columns: 1fr; gap: 13px; }
+  .settings-options { padding: 12px; }
+  .checkbox-group { justify-content: flex-start; }
+  .checkbox-label { flex: 1 1 auto; }
   .panel-header { min-height: 60px; padding-inline: 12px; }
   .editor-surface, .output-surface, .code-textarea { min-height: 310px; }
   .line-numbers, .code-textarea, .code-output { font-size: 11px; }
