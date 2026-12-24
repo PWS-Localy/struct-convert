@@ -17,6 +17,9 @@
 - **Union Types** — รองรับ Field ที่มีชนิดข้อมูลแตกต่างกันในแต่ละตัวอย่าง
 - **Schema Normalization** — รวมและจัดรูปแบบ Schema ให้เป็นมาตรฐานเดียวกัน
 - **Schema Validation** — ตรวจสอบความถูกต้องของ Schema และกำหนดข้อจำกัดของชนิดข้อมูล
+- **MongoDB Extended JSON** — ตรวจจับค่าอย่าง `$oid`, `$date` และ `$numberDecimal` แล้วแปลงเป็น Go Type ที่ตรงกัน
+- **Struct Tags** — สร้าง Tag `json` และ `bson` พร้อมเลือกใช้ `omitempty` ได้
+- **Generation Settings** — กำหนดชื่อ Struct, Pointer Strategy, Union Strategy และการสร้างตัวแปรได้
 - **Extensible Generators** — ออกแบบให้รองรับการสร้าง Code ได้หลายภาษา
 - **Client-side Processing** — ประมวลผล JSON ภายใน Browser โดยไม่จำเป็นต้องมี Backend
 
@@ -27,11 +30,10 @@
 | React | พัฒนา User Interface |
 | TypeScript | พัฒนา Application และ Engine แบบ Type-safe |
 | Vite | Development Server และ Build Tool |
-| Monaco Editor | Editor สำหรับ JSON Input และ Code Output |
+| Shiki | Syntax Highlighting |
+| Lucide React | ไอคอน |
 | Vitest | Unit Testing |
-| Prettier | จัดรูปแบบ Code |
 | Oxlint | ตรวจสอบคุณภาพ Code |
-| gofmt | จัดรูปแบบ Go Code |
 
 ## Architecture
 
@@ -40,79 +42,30 @@
 ```text
 src/
 ├── assets/
-|
 ├── components/
-│   |── converter/
-|   |     |── JsonEditor.tsx
-│   |     ├── StructViewer.tsx
-│   |     ├── ConverterOptions.tsx
-│   |     └── ConverterToolbar.tsx
-|   |
-|   └── ui/
-|
+│   └── converter/
+│       ├── JsonEditor.tsx
+│       ├── StructViewer.tsx
+│       ├── ConverterOptions.tsx
+│       └── ConverterToolbar.tsx
 ├── features/
-│   |── converter/
-│   |    ├── engine/
-│   |    │   |── core/
-│   |    │   |    └── errors.ts
-|   |    |   |    
-│   |    │   ├── generators/ ( แปลง Schema เป็น Code ของแต่ละภาษา )
-│   |    │   │    ├── go-generator.ts ( สร้าง Go Struct Code )
-│   |    │   │    ├── go-naming.ts ( จัดการชื่อ Struct และ Field ตาม Convention ของ Go )
-│   |    │   │    ├── go-tags.ts ( สร้าง JSON Tags )
-│   |    │   │    └── go-type-mapper.ts ( แปลง Schema เป็น Go Types )
-|   |    |   |
-│   |    │   ├── inference/ ( วิเคราะห์ Type และสร้าง Schema )
-│   |    │   │   ├── inndex.ts
-│   |    │   │   ├── infer-array.ts ( วิเคราะห์ Array และรวม Type ของสมาชิก )
-│   |    │   │   ├── infer-object.ts (	วิเคราะห์ Object และ Field )
-│   |    │   │   ├── infer-schema.ts 
-│   |    │   │   ├── infer-type.ts ( วิเคราะห์ Type ของ Value เป็น Public Entry Point ) 
-│   |    │   │   ├── infer-value.ts ( ตรวจสอบ Value และ Dispatch )
-│   |    │   │   ├── merge-types.ts ( รวม Type จากหลายตัวอย่าง )
-│   |    │   │   ├── normalize-schema.ts ( แปลงเป็น Canonical Schema )
-│   |    │   │   └── schema.ts 	( นิยาม Schema กลาง )
-│   |    │   │   
-│   |    │   ├── parser/ ( แปลง JSON String เป็นข้อมูล )
-│   |    │   │   └── json-parser.ts
-│   |    │   │
-│   |    │   ├── validation/
-│   |    │   │   |── schema-validator.ts ( ตรวจสอบ Schema )
-│   |    │   │   └── type-constraints.ts ( ตรวจเงื่อนไขและข้อจำกัดของ Type )
-│   |    │   │
-|   |    |   └──index.ts
-|   |    |
-│   |    └──  hooks/
-│   |          └── useConverter.ts
-│   |
-│   └── index.ts
-│
-├── httpsRequest/ ( axios https)
-│   └── createHttpRequest.ts
-│   └── index.ts
-|
-├── layouts/
-|
-├── pages/
-|
-├── service/ ( Business Logic / API )
-|
-├── styles/ css
-│   ├── index.css       ( รวม CSS ทั้งหมด)
-│   ├── variables.css 	( สี, Font, Border, Radius, Shadow)
-│   ├── global.css      ( Reset, Body, Button, Input )
-│   ├── layout.css      ( App Shell, Header, Container, Footer)
-│   ├── components.css  ( Settings, Buttons, Cards, Toolbar)
-│   └── editor.css      ( JSON Editor, Go Viewer, Code Output)
-│
-├── lib/
-├── utils/
-├── styles/
+│   └── converter/
+│       ├── engine/
+│       │   ├── core/             # จัดการ Error
+│       │   ├── parser/           # แปลง JSON String เป็นข้อมูล
+│       │   ├── inference/        # วิเคราะห์ Type และจัดรูปแบบ Schema
+│       │   │   └── mongodb/      # ตรวจจับ Extended JSON
+│       │   ├── validation/       # ตรวจสอบ Schema
+│       │   ├── generators/golang/# สร้าง Go Code
+│       │   └── pipeline/         # ลำดับการแปลงข้อมูล
+│       └── hook/
+│           ├── useConverter.ts
+│           └── useSyntaxHighlight.ts
+├── httpsRequest/                 # Axios Helper
+├── styles/                       # ไฟล์ CSS
 ├── App.tsx
 └── main.tsx
 ```
-
-สามารถเพิ่ม Module ใหม่ เช่น Schema Normalization และ Validation ภายใน Engine เดิมได้ โดยไม่จำเป็นต้องเปลี่ยนโครงสร้างหลักของโปรเจกต์
 
 ## Conversion Pipeline
 
@@ -132,6 +85,9 @@ Schema Normalization
     │
     ▼
 Schema Validation
+    │
+    ▼
+Go Schema Adapter
     │
     ▼
 Code Generator
@@ -226,19 +182,44 @@ Generated Struct
 
 ```go
 type User struct {
-    ID      int     `json:"id"`
-    Name    string  `json:"name"`
-    Email   *string `json:"email,omitempty"`
-    Active  bool    `json:"active"`
-    Profile Profile `json:"profile"`
+    ID      int64       `json:"id"`
+    Name    string      `json:"name"`
+    Email   *string     `json:"email"`
+    Active  bool        `json:"active"`
+    Profile UserProfile `json:"profile"`
 }
 
-type Profile struct {
-    Age int `json:"age"`
+type UserProfile struct {
+    Age int64 `json:"age"`
 }
 ```
 
-*ตัวอย่างผลลัพธ์นี้ใช้เพื่ออธิบายแนวคิดเท่านั้น ผลลัพธ์จริงอาจแตกต่างตาม Generator Options และกฎการ Mapping ชนิดข้อมูล*
+*ผลลัพธ์จากค่าเริ่มต้นของโปรแกรม ในตัวอย่างจัดช่องว่างให้อ่านง่าย โดย Generator ยังไม่ได้รัน `gofmt`*
+
+### MongoDB Extended JSON
+
+ตัวอย่างเมื่อเปิดใช้ **BSON tags** โดย Code ที่ได้อ้างอิง MongoDB Go Driver v2
+
+```json
+{
+  "_id": { "$oid": "507f1f77bcf86cd799439011" },
+  "createdAt": { "$date": "2026-01-01T00:00:00Z" },
+  "price": { "$numberDecimal": "9.99" }
+}
+```
+
+```go
+import (
+    "go.mongodb.org/mongo-driver/v2/bson"
+    "time"
+)
+
+type User struct {
+    ID        bson.ObjectID   `json:"_id" bson:"_id"`
+    CreatedAt time.Time       `json:"createdAt" bson:"createdAt"`
+    Price     bson.Decimal128 `json:"price" bson:"price"`
+}
+```
 
 ## Getting Started
 
@@ -250,7 +231,7 @@ type Profile struct {
 ### Installation
 
 ```bash
-git clone <repository-url>
+git clone -b dev https://github.com/PWS-Localy/struct-convert.git
 cd struct-convert
 npm install
 ```
@@ -268,6 +249,8 @@ npm run build
 ```
 
 ### Run Tests
+
+ปัจจุบัน Unit Test อยู่ใน branch `Unit_Test` ส่วน branch `dev` ยังไม่มีไฟล์ Test
 
 ```bash
 npm run test
@@ -299,28 +282,30 @@ Core Engine แต่ละส่วนต้องสามารถทดส�
 
 ### Phase 1 — Core Engine
 - [x] Project Architecture
-- [ ] JSON Parser
-- [ ] Type Inference Engine
-- [ ] Schema Normalization
-- [ ] Schema Validator
-- [ ] Type Constraints
+- [x] JSON Parser
+- [x] Type Inference Engine
+- [x] Schema Normalization
+- [x] Schema Validator
+- [x] Type Constraints
 - [ ] Core Engine Tests
 
 ### Phase 2 — Go Generator
-- [ ] Go Type Mapper
-- [ ] Go Naming Rules
-- [ ] Go Struct Generator
-- [ ] JSON Tags
+- [x] Go Type Mapper
+- [x] Go Naming Rules
+- [x] Go Struct Generator
+- [x] JSON Tags
 - [ ] Go Formatting
 
 ### Phase 3 — User Interface
-- [ ] JSON Editor
-- [ ] Generated Struct Viewer
-- [ ] Converter Options
-- [ ] Copy Generated Code
-- [ ] Error and Warning Display
+- [x] JSON Editor
+- [x] Generated Struct Viewer
+- [x] Converter Options
+- [x] Copy Generated Code
+- [x] Error and Warning Display
 
 ### Phase 4 — Advanced Features
+- [x] MongoDB Extended JSON
+- [x] BSON Tags
 - [ ] Multiple Root Types
 - [ ] Advanced Type Mapping
 - [ ] รองรับภาษาโปรแกรมมิ่งเพิ่มเติม

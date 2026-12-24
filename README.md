@@ -17,6 +17,9 @@ The project focuses on accuracy, flexibility, and extensibility through a modula
 - **Union Types** — Handle fields with different types across multiple samples.
 - **Schema Normalization** — Merge and normalize inferred schemas into a consistent structure.
 - **Schema Validation** — Validate schema structure and enforce type constraints.
+- **MongoDB Extended JSON** — Detect values such as `$oid`, `$date`, and `$numberDecimal` and map them to Go types.
+- **Struct Tags** — Generate `json` and `bson` tags, with optional `omitempty`.
+- **Generation Settings** — Configure the struct name, pointer strategy, union strategy, and variable output.
 - **Extensible Generators** — Designed to support multiple programming languages.
 - **Client-side Processing** — JSON conversion runs locally in the browser without requiring a backend.
 
@@ -27,11 +30,10 @@ The project focuses on accuracy, flexibility, and extensibility through a modula
 | React | UI development |
 | TypeScript | Type-safe application and engine |
 | Vite | Development server and build tool |
-| Monaco Editor | JSON input and code output editor |
+| Shiki | Syntax highlighting |
+| Lucide React | Icons |
 | Vitest | Unit testing |
-| Prettier | Code formatting |
 | Oxlint | Code linting |
-| gofmt | Go code formatting |
 
 ## Architecture
 
@@ -39,62 +41,31 @@ The project follows a feature-based architecture. The converter engine is separa
 
 ```text
 src/
-├── app/
-│   ├── App.tsx
-│   └── providers/
-│
+├── assets/
+├── components/
+│   └── converter/
+│       ├── JsonEditor.tsx
+│       ├── StructViewer.tsx
+│       ├── ConverterOptions.tsx
+│       └── ConverterToolbar.tsx
 ├── features/
 │   └── converter/
-│       ├── components/
-│       │   ├── JsonEditor.tsx
-│       │   ├── StructViewer.tsx
-│       │   ├── ConverterOptions.tsx
-│       │   └── ConverterToolbar.tsx
-│       │
-│       ├── hooks/
-│       │   └── useConverter.ts
-│       │
 │       ├── engine/
-│       │   ├── parser/
-│       │   │   └── json-parser.ts
-│       │   │
-│       │   ├── inference/
-│       │   │   ├── infer-schema.ts
-│       │   │   ├── infer-type.ts
-│       │   │   ├── merge-types.ts
-│       │   │   ├── infer-object.ts
-│       │   │   ├── infer-array.ts
-│       │   │   └── schema.ts
-│       │   │
-│       │   ├── generators/
-│       │   │   └── golang/
-│       │   │       ├── go-generator.ts
-│       │   │       ├── go-type-mapper.ts
-│       │   │       ├── go-naming.ts
-│       │   │       └── go-tags.ts
-│       │   │
-│       │   └── core/
-│       │       └── errors.ts
-│       │
-│       ├── types/
-│       │   └── converter.types.ts
-│       │
-│       ├── constants/
-│       │   └── default-options.ts
-│       │
-│       └── index.ts
-│
-├── components/
-│   └── ui/
-│
-├── lib/
-├── utils/
-├── styles/
+│       │   ├── core/             # Errors
+│       │   ├── parser/           # JSON parsing
+│       │   ├── inference/        # Type inference and normalization
+│       │   │   └── mongodb/      # Extended JSON detection
+│       │   ├── validation/       # Schema validation
+│       │   ├── generators/golang/# Go code generation
+│       │   └── pipeline/         # Conversion pipeline
+│       └── hook/
+│           ├── useConverter.ts
+│           └── useSyntaxHighlight.ts
+├── httpsRequest/                 # Axios helper
+├── styles/                       # Stylesheets
 ├── App.tsx
 └── main.tsx
 ```
-
-Additional engine modules, such as schema normalization and validation, may be added within the existing engine structure as the project evolves.
 
 ## Conversion Pipeline
 
@@ -114,6 +85,9 @@ Schema Normalization
     │
     ▼
 Schema Validation
+    │
+    ▼
+Go Schema Adapter
     │
     ▼
 Code Generator
@@ -208,19 +182,44 @@ The initial generator targets Go.
 
 ```go
 type User struct {
-    ID      int     `json:"id"`
-    Name    string  `json:"name"`
-    Email   *string `json:"email,omitempty"`
-    Active  bool    `json:"active"`
-    Profile Profile `json:"profile"`
+    ID      int64       `json:"id"`
+    Name    string      `json:"name"`
+    Email   *string     `json:"email"`
+    Active  bool        `json:"active"`
+    Profile UserProfile `json:"profile"`
 }
 
-type Profile struct {
-    Age int `json:"age"`
+type UserProfile struct {
+    Age int64 `json:"age"`
 }
 ```
 
-*The generated output is illustrative. Actual output depends on generator options and type-mapping rules.*
+*Output with the default options. Spacing is aligned here for readability; the generator does not run `gofmt`.*
+
+### MongoDB Extended JSON
+
+Example with **BSON tags** enabled. The generated code uses the MongoDB Go Driver v2.
+
+```json
+{
+  "_id": { "$oid": "507f1f77bcf86cd799439011" },
+  "createdAt": { "$date": "2026-01-01T00:00:00Z" },
+  "price": { "$numberDecimal": "9.99" }
+}
+```
+
+```go
+import (
+    "go.mongodb.org/mongo-driver/v2/bson"
+    "time"
+)
+
+type User struct {
+    ID        bson.ObjectID   `json:"_id" bson:"_id"`
+    CreatedAt time.Time       `json:"createdAt" bson:"createdAt"`
+    Price     bson.Decimal128 `json:"price" bson:"price"`
+}
+```
 
 ## Getting Started
 
@@ -232,7 +231,7 @@ type Profile struct {
 ### Installation
 
 ```bash
-git clone <repository-url>
+git clone -b dev https://github.com/PWS-Localy/struct-convert.git
 cd struct-convert
 npm install
 ```
@@ -250,6 +249,8 @@ npm run build
 ```
 
 ### Run Tests
+
+Unit tests currently live on the `Unit_Test` branch. The `dev` branch has no test files yet.
 
 ```bash
 npm run test
@@ -281,28 +282,30 @@ The same input and configuration should produce consistent schema and generated 
 
 ### Phase 1 — Core Engine
 - [x] Project architecture
-- [ ] JSON Parser
-- [ ] Type Inference Engine
-- [ ] Schema Normalization
-- [ ] Schema Validator
-- [ ] Type Constraints
+- [x] JSON Parser
+- [x] Type Inference Engine
+- [x] Schema Normalization
+- [x] Schema Validator
+- [x] Type Constraints
 - [ ] Core Engine Tests
 
 ### Phase 2 — Go Generator
-- [ ] Go Type Mapper
-- [ ] Go Naming Rules
-- [ ] Go Struct Generator
-- [ ] JSON Tags
+- [x] Go Type Mapper
+- [x] Go Naming Rules
+- [x] Go Struct Generator
+- [x] JSON Tags
 - [ ] Go Formatting
 
 ### Phase 3 — User Interface
-- [ ] JSON Editor
-- [ ] Generated Struct Viewer
-- [ ] Converter Options
-- [ ] Copy Generated Code
-- [ ] Error and Warning Display
+- [x] JSON Editor
+- [x] Generated Struct Viewer
+- [x] Converter Options
+- [x] Copy Generated Code
+- [x] Error and Warning Display
 
 ### Phase 4 — Advanced Features
+- [x] MongoDB Extended JSON
+- [x] BSON Tags
 - [ ] Multiple Root Types
 - [ ] Advanced Type Mapping
 - [ ] Additional Programming Languages
