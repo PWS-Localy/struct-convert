@@ -1,122 +1,82 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useConverter } from "./features/converter/hook/useConverter";
+import { JsonEditor } from "./components/converter/JsonEditor";
+import { StructViewer } from "./components/converter/StructViewer";
+import { ConverterOptions } from "./components/converter/ConverterOptions";
+import { ConverterToolbar } from "./components/converter/ConverterToolbar";
 
-function App() {
-  const [count, setCount] = useState(0)
+const SAMPLE_JSON = `{
+  "id": 1001,
+  "name": "John Doe",
+  "email": "john@example.com",
+  "isActive": true,
+  "profile": {
+    "age": 28,
+    "role": "developer"
+  },
+  "tags": ["golang", "typescript"]
+}`;
+
+export default function App() {
+  const converter = useConverter({
+    structName: "Example",
+    jsonTag: true,
+    omitempty: false,
+    pointerStrategy: "both",
+    bsonTag: false,
+    unionStrategy: "any",
+    includeVariable: false,
+  });
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <main className="app-shell">
+      <div className="page-container">
+        <header className="app-header">
+          <div className="brand-lockup">
+            <div className="brand-mark">{"{}"}</div>
+            <div className="brand-copy">
+              <div className="brand-title-row">
+                <h1>Struct-Convert</h1>
+                <span className="eyebrow-badge">Developer tool</span>
+              </div>
+              <p>Turn JSON into clean, ready-to-use Go structs.</p>
+            </div>
+          </div>
+          <div className="version-pill"><span className="status-dot" />Go generator <span className="pill-divider">/</span> v1</div>
+        </header>
 
-      <div className="ticks"></div>
+        <section className="workspace-heading">
+          <div>
+            <p className="section-kicker">Workspace</p>
+            <h2>JSON to Go struct</h2>
+            <p className="section-description">Paste a JSON object or array, configure your output, and generate.</p>
+          </div>
+          <button type="button" onClick={() => converter.setInput(SAMPLE_JSON)} className="button button-secondary example-button">
+            <span aria-hidden="true">✦</span> Load example
+          </button>
+        </section>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        <ConverterOptions options={converter.options} onChange={converter.updateOptions} />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <div className="editor-grid">
+          <section className="editor-column"><JsonEditor value={converter.input} onChange={converter.setInput} /></section>
+          <section className="editor-column">
+            <StructViewer code={converter.code} error={converter.error?.message ?? null} warnings={converter.warnings} />
+          </section>
+        </div>
+
+        <ConverterToolbar
+          onConvert={converter.convert}
+          onReset={converter.reset}
+          code={converter.code}
+          isLoading={converter.isLoading}
+          hasInput={converter.input.trim().length > 0}
+        />
+
+        <footer className="app-footer">
+          <span>Built for developers · Struct-Convert</span>
+          <span>JSON in <span className="footer-arrow">→</span> Go out</span>
+        </footer>
+      </div>
+    </main>
+  );
 }
-
-export default App
