@@ -18,6 +18,9 @@ npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
+#test
+tests
+
 # Local development
 .vite/
 *.local

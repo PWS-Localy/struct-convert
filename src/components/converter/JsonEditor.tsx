@@ -1,5 +1,5 @@
 
-import { useMemo, useRef } from "react";
+import { useLayoutEffect ,useMemo, useRef } from "react";
 import { useSyntaxHighlight } from "../../features/converter/hook/useSyntaxHighlight";
 
 interface JsonEditorProps {
@@ -47,11 +47,7 @@ function validateJson(value: string): JsonValidation {
   }
 }
 
-export function JsonEditor({
-  value,
-  onChange,
-  disabled = false,
-}: JsonEditorProps) {
+export function JsonEditor({value,onChange,disabled = false}: JsonEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
@@ -63,8 +59,7 @@ export function JsonEditor({
     [value],
   );
 
-  const { html, highlightError } =
-    useSyntaxHighlight(value, "json");
+  const { html, highlightError } = useSyntaxHighlight(value, "json");
 
   const handleScroll = () => {
     const textarea = textareaRef.current;
@@ -80,6 +75,10 @@ export function JsonEditor({
       lineNumbersRef.current.scrollTop = textarea.scrollTop;
     }
   };
+
+  useLayoutEffect(() => {
+    handleScroll();
+  }, [value, html, highlightError]);
 
   const formatJson = () => {
     try {
@@ -154,11 +153,7 @@ export function JsonEditor({
             autoCapitalize="off"
             autoComplete="off"
             autoCorrect="off"
-            placeholder={`{
-  "name": "John",
-  "age": 25,
-  "active": true
-}`}
+            placeholder={`{\n "name": "John",\n "age": 25,\n "active": true\n}`}
             aria-label="JSON input"
             className="code-textarea json-input-overlay"
             wrap="off"

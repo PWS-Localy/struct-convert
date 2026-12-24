@@ -5,10 +5,7 @@ import { inferValue } from "./infer-value";
 import type { MergeContext } from "./merge-types";
 import { normalizeSchema } from "./normalize-schema";
 
-export function inferType(
-  input: unknown,
-  options: InferenceOptions = {},
-): InferenceResult {
+export function inferType(input: unknown,options: InferenceOptions = {}): InferenceResult {
   const warnings: InferenceResult["warnings"] = [];
   const context: MergeContext = {
     warnings,
@@ -18,17 +15,18 @@ export function inferType(
   let schema: TypeSchema;
 
   if (Array.isArray(input)) {
+    
     schema = inferArray(input, context, warnings);
-  } else if (
-    input !== null &&
-    typeof input === "object" &&
-    (Object.getPrototypeOf(input) === Object.prototype || Object.getPrototypeOf(input) === null)
-  ) {
-    schema = inferObject(
-      [input as Record<string, unknown>],
-      context,
-      warnings,
-    );
+  
+  } else if (input !== null && typeof input === "object" &&
+    (Object.getPrototypeOf(input) === Object.prototype || Object.getPrototypeOf(input) === null)) {
+    
+      schema = inferObject(
+        [input as Record<string, unknown>],
+        context,
+        warnings,
+      );
+
   } else {
     schema = inferValue(input, context, warnings);
   }

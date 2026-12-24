@@ -1,5 +1,5 @@
-
 import type { TypeSchema, FieldSchema } from "../../inference/schema";
+import type { EjsonType } from "../../inference/mongodb/ejson-types";
 
 export type GoUnionStrategy = "any" | "error";
 
@@ -52,6 +52,8 @@ export function mapGoType(
       return context.resolveObjectTypeName?.(path)
         ?? "map[string]any";
     }
+    case "bson":
+      return mapBsonType(schema.bsonType);
 
     case "array": {
       const itemType = mapGoType(
@@ -94,4 +96,54 @@ export function mapGoFieldType(
   }
 
   return baseType;
+}
+
+
+export function mapBsonType(bsonType: EjsonType): string {
+  switch (bsonType) {
+    case "objectId":
+      return "bson.ObjectID";
+
+    case "date":
+      return "time.Time";
+
+    case "numberInt":
+      return "int32";
+
+    case "numberLong":
+      return "int64";
+
+    case "numberDouble":
+      return "float64";
+
+    case "numberDecimal":
+      return "bson.Decimal128";
+
+    case "binary":
+      return "bson.Binary";
+
+    case "regularExpression":
+      return "bson.Regex";
+
+    case "timestamp":
+      return "bson.Timestamp";
+
+    case "minKey":
+      return "bson.MinKey";
+
+    case "maxKey":
+      return "bson.MaxKey";
+
+    case "undefined":
+      return "bson.Undefined";
+
+    case "symbol":
+      return "bson.Symbol";
+
+    case "code":
+      return "bson.JavaScript";
+
+    case "dbPointer":
+      return "bson.DBPointer";
+  }
 }

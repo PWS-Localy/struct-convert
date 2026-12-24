@@ -1,7 +1,8 @@
-import type {InferenceWarning,TypeSchema} from "./schema";
+import type { InferenceWarning, TypeSchema } from "./schema";
 import { inferArray } from "./infer-array";
 import { inferObject } from "./infer-object";
 import type { MergeContext } from "./merge-types";
+import { detectEjson } from "./mongodb/ejson-detector";
 
 export function inferValue(
   value: unknown,
@@ -9,6 +10,15 @@ export function inferValue(
   warnings: InferenceWarning[],
   path = "$",
 ): TypeSchema {
+  const ejson = detectEjson(value);
+
+  if (ejson) {
+    return {
+      kind: "bson",
+      bsonType: ejson.type,
+    };
+  }
+
   if (value === null) return { kind: "null" };
   if (typeof value === "string") return { kind: "string" };
   if (typeof value === "boolean") return { kind: "boolean" };

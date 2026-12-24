@@ -1,9 +1,14 @@
+
 import { toGoTypeName, uniqueGoName } from "./go-naming";
 import { formatGoTag } from "./go-tags";
+import type { EjsonType } from "../../inference/mongodb/ejson-types";
+
+const BSON_IMPORT = "go.mongodb.org/mongo-driver/v2/bson";
 
 export type GoSchema =
   | { type: "string" | "boolean" | "null" | "any" }
   | { type: "number"; integer?: boolean }
+  | { type: "bson"; bsonType: EjsonType }
   | { type: "object"; properties: Record<string, GoFieldSchema> }
   | { type: "array"; items: GoSchema }
   | { type: "union"; variants: GoSchema[] };
@@ -29,29 +34,119 @@ export interface GoGeneratorOptions {
 interface RenderContext {
   declarations: string[];
   usedTypeNames: Set<string>;
-  options: Required<Pick<GoGeneratorOptions, "jsonTags" | "bsonTags" | "omitempty" | "pointerStrategy" | "unionStrategy">>;
+  imports: Set<string>;
+  options: Required<
+    Pick<
+      GoGeneratorOptions,
+      | "jsonTags"
+      | "bsonTags"
+      | "omitempty"
+      | "pointerStrategy"
+      | "unionStrategy"
+    >
+  >;
 }
 
-function goBaseType(schema: GoSchema, suggestedName: string, ctx: RenderContext): string {
+function goBsonType(bsonType: EjsonType,ctx: RenderContext): string {
+  switch (bsonType) {
+    case "objectId":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.ObjectID";
+
+    case "date":
+      ctx.imports.add("time");
+      return "time.Time";
+
+    case "numberInt":
+      return "int32";
+
+    case "numberLong":
+      return "int64";
+
+    case "numberDouble":
+      return "float64";
+
+    case "numberDecimal":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.Decimal128";
+
+    case "binary":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.Binary";
+
+    case "regularExpression":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.Regex";
+
+    case "timestamp":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.Timestamp";
+
+    case "minKey":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.MinKey";
+
+    case "maxKey":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.MaxKey";
+
+    case "undefined":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.Undefined";
+
+    case "symbol":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.Symbol";
+
+    case "code":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.JavaScript";
+
+    case "dbPointer":
+      ctx.imports.add(BSON_IMPORT);
+      return "bson.DBPointer";
+  }
+}
+
+function goBaseType(schema: GoSchema,suggestedName: string,ctx: RenderContext): string {
   switch (schema.type) {
-    case "string": return "string";
-    case "boolean": return "bool";
-    case "number": return schema.integer ? "int64" : "float64";
+    case "string":
+      return "string";
+
+    case "boolean":
+      return "bool";
+
+    case "number":
+      return schema.integer ? "int64" : "float64";
+
+    case "bson":
+      return goBsonType(schema.bsonType, ctx);
+
     case "null":
     case "any":
       return "any";
+
     case "union":
       if (ctx.options.unionStrategy === "error") {
-        throw new Error(`Union type is not supported for Go at ${suggestedName}`);
+        throw new Error(
+          `Union type is not supported for Go at ${suggestedName}`,
+        );
       }
       return "any";
+
     case "array":
-      return `[]${goBaseType(schema.items, `${suggestedName}Item`, ctx)}`;
+      return `[]${goBaseType(
+        schema.items,
+        `${suggestedName}Item`,
+        ctx,
+      )}`;
+
     case "object":
       if (Object.keys(schema.properties ?? {}).length === 0) {
         return "map[string]any";
       }
       return renderObject(schema, suggestedName, ctx);
+
     default: {
       const exhaustive: never = schema;
       return exhaustive;
@@ -59,25 +154,21 @@ function goBaseType(schema: GoSchema, suggestedName: string, ctx: RenderContext)
   }
 }
 
-function renderObject(
-  schema: Extract<GoSchema, { type: "object" }>,
-  suggestedName: string,
-  ctx: RenderContext,
-): string {
+function renderObject(schema: Extract<GoSchema, { type: "object" }>,suggestedName: string,ctx: RenderContext): string {
   const typeName = uniqueGoName(
     toGoTypeName(suggestedName),
     ctx.usedTypeNames,
   );
 
-  // Reserve the declaration slot before rendering children so the parent struct
-  // is always emitted before any nested structs discovered in its fields.
   const declarationIndex = ctx.declarations.length;
   ctx.declarations.push("");
 
   const lines: string[] = [];
   const usedFieldNames = new Set<string>();
 
-  for (const [sourceName, field] of Object.entries(schema.properties ?? {})) {
+  for (const [sourceName, field] of Object.entries(
+    schema.properties ?? {},
+  )) {
     const fieldName = uniqueGoName(sourceName, usedFieldNames);
 
     let fieldType = goBaseType(
@@ -122,6 +213,21 @@ function renderObject(
   return typeName;
 }
 
+function renderImports(imports: Set<string>): string {
+  if (imports.size === 0) return "";
+
+  const sorted = [...imports].sort();
+
+  if (sorted.length === 1) {
+    return `import "${sorted[0]}"`;
+  }
+
+  return `import (\n${sorted
+    .map((item) => `\t"${item}"`)
+    .join("\n")}\n)`;
+}
+
+
 export function generateGo(
   schema: GoSchema,
   options: GoGeneratorOptions = {},
@@ -129,6 +235,7 @@ export function generateGo(
   const ctx: RenderContext = {
     declarations: [],
     usedTypeNames: new Set<string>(),
+    imports: new Set<string>(),
     options: {
       jsonTags: options.jsonTags ?? true,
       bsonTags: options.bsonTags ?? false,
@@ -144,17 +251,30 @@ export function generateGo(
   if (schema.type === "object") {
     renderObject(schema, rootName, ctx);
   } else if (schema.type === "array") {
-    const itemName = rootName;
-    const itemType = goBaseType(schema.items, itemName, ctx);
+    const itemType = goBaseType(schema.items, rootName, ctx);
+
     if (options.includeVariable) {
-      const defaultVariableName = `${itemName[0].toLowerCase()}${itemName.slice(1)}s`;
-      rootDeclaration = `var ${options.variableName ?? defaultVariableName} []${itemType}`;
+      const defaultVariableName =
+        `${rootName[0].toLowerCase()}${rootName.slice(1)}s`;
+
+      rootDeclaration =
+        `var ${options.variableName ?? defaultVariableName} []${itemType}`;
     }
   } else {
-    rootDeclaration = `type ${rootName} ${goBaseType(schema, rootName, ctx)}`;
+    rootDeclaration = `type ${rootName} ${goBaseType(
+      schema,
+      rootName,
+      ctx,
+    )}`;
   }
 
-  const body = [...ctx.declarations, rootDeclaration].filter(Boolean).join("\n\n");
-  return `${body}`;
+  const body = [
+    ...ctx.declarations,
+    rootDeclaration,
+  ].filter(Boolean).join("\n\n");
+
+  const imports = renderImports(ctx.imports);
+
+  return [imports, body].filter(Boolean).join("\n\n");
 }
 

@@ -1,4 +1,11 @@
-import type {ArraySchema,FieldSchema,InferenceWarning,ObjectSchema,TypeSchema} from "./schema";
+
+import type {
+  ArraySchema,
+  FieldSchema,
+  InferenceWarning,
+  ObjectSchema,
+  TypeSchema,
+} from "./schema";
 import { normalizeSchema } from "./normalize-schema";
 
 export interface MergeContext {
@@ -21,6 +28,14 @@ export function mergeTypes(
   }
 
   if (left.kind === right.kind) {
+    if (left.kind === "bson" && right.kind === "bson") {
+      if (left.bsonType === right.bsonType) {
+        return { ...left };
+      }
+
+      return resolveConflict(left, right, context, path);
+    }
+
     return mergeSameKind(left, right, context, path);
   }
 
@@ -66,6 +81,9 @@ function mergeSameKind(
 
     case "union":
       return mergeUnionTypes(left, right, context, path);
+
+    case "bson":
+      return { ...left };
   }
 }
 
@@ -85,7 +103,7 @@ function mergeObjects(
   const keys = [...new Set([
     ...Object.keys(left.properties),
     ...Object.keys(right.properties),
-  ])].sort();
+  ])];
 
   const properties = Object.fromEntries(keys.map((key) => {
     const a = left.properties[key];
@@ -176,9 +194,15 @@ function mergeUnionTypes(
       return { kind: "any" };
     }
 
-    const existingIndex = merged.findIndex(
-      (variant) => variant.kind === incoming.kind,
-    );
+    const existingIndex = merged.findIndex((variant) => {
+      if (variant.kind !== incoming.kind) return false;
+
+      if (variant.kind === "bson" && incoming.kind === "bson") {
+        return variant.bsonType === incoming.bsonType;
+      }
+
+      return true;
+    });
 
     if (existingIndex >= 0) {
       merged[existingIndex] = mergeTypes(
@@ -194,7 +218,11 @@ function mergeUnionTypes(
       context.warnings.push({
         code: "TYPE_CONFLICT",
         path,
-        message: `Conflicting types: ${merged.map((item) => item.kind).join(", ")} and ${incoming.kind}`,
+        message: `Conflicting types: ${merged.map((item) =>
+          item.kind === "bson" ? item.bsonType : item.kind
+        ).join(", ")} and ${
+          incoming.kind === "bson" ? incoming.bsonType : incoming.kind
+        }`,
       });
 
       if (context.strategy === "strict") {
@@ -229,17 +257,22 @@ function resolveConflict(
   context: MergeContext,
   path: string,
 ): TypeSchema {
+  const leftType = left.kind === "bson" ? left.bsonType : left.kind;
+  const rightType = right.kind === "bson" ? right.bsonType : right.kind;
+
   context.warnings.push({
     code: "TYPE_CONFLICT",
     path,
-    message: `Conflicting types: ${left.kind} and ${right.kind}`,
+    message: `Conflicting types: ${leftType} and ${rightType}`,
   });
 
   switch (context.strategy) {
     case "strict":
-      throw new Error(`Type conflict at ${path}: ${left.kind} vs ${right.kind}`);
+      throw new Error(`Type conflict at ${path}: ${leftType} vs ${rightType}`);
+
     case "any":
       return { kind: "any" };
+
     case "union":
       return normalizeSchema({
         kind: "union",
@@ -250,8 +283,10 @@ function resolveConflict(
 
 function safeAdd(a: number, b: number, path: string, label: string): number {
   const result = a + b;
+
   if (!Number.isSafeInteger(result)) {
     throw new Error(`${label} exceeds the safe integer range at ${path}`);
   }
+
   return result;
 }

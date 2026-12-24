@@ -26,17 +26,13 @@ export function useSyntaxHighlight(
   const [highlightError, setHighlightError] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    if (!code) return;
 
-    if (!code) {
-      setHtml("");
-      setIsHighlighting(false);
-      setHighlightError(false);
-      return;
-    }
+    let cancelled = false;
 
     const highlight = async () => {
       setIsHighlighting(true);
+      setHighlightError(false);
 
       try {
         const highlighter = await getHighlighter();
@@ -48,7 +44,6 @@ export function useSyntaxHighlight(
 
         if (!cancelled) {
           setHtml(result);
-          setHighlightError(false);
         }
       } catch (error) {
         console.error("Syntax highlighting error:", error);
@@ -71,5 +66,9 @@ export function useSyntaxHighlight(
     };
   }, [code, language]);
 
-  return { html, isHighlighting, highlightError };
+  return {
+    html: code ? html : "",
+    isHighlighting: code ? isHighlighting : false,
+    highlightError: code ? highlightError : false,
+  };
 }

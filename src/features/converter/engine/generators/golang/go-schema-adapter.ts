@@ -37,6 +37,12 @@ export function toGoSchema(schema: TypeSchema): GoSchema {
     case "any":
       return { type: "any" };
 
+    case "bson":
+      return {
+        type: "bson",
+        bsonType: schema.bsonType,
+      };
+
     case "array":
       return {
         type: "array",

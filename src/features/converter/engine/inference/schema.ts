@@ -1,3 +1,5 @@
+import type { EjsonType } from "./mongodb/ejson-types";
+
 export type PrimitiveKind =
   | "string"
   | "number"
@@ -5,16 +7,39 @@ export type PrimitiveKind =
   | "null"
   | "any";
 
-export type RootKind = "object" | "array" | "string" | "number" | "boolean" | "null";
+export type RootKind =
+  | "object"
+  | "array"
+  | "string"
+  | "number"
+  | "boolean"
+  | "null";
 
-export interface StringSchema { kind: "string"; }
+export interface StringSchema {
+  kind: "string";
+}
+
 export interface NumberSchema {
   kind: "number";
   integer?: boolean;
 }
-export interface BooleanSchema { kind: "boolean"; }
-export interface NullSchema { kind: "null"; }
-export interface AnySchema { kind: "any"; }
+
+export interface BooleanSchema {
+  kind: "boolean";
+}
+
+export interface NullSchema {
+  kind: "null";
+}
+
+export interface AnySchema {
+  kind: "any";
+}
+
+export interface BsonSchema {
+  kind: "bson";
+  bsonType: EjsonType;
+}
 
 export type PrimitiveSchema =
   | StringSchema
@@ -47,13 +72,14 @@ export type TypeSchema =
   | PrimitiveSchema
   | ObjectSchema
   | ArraySchema
-  | UnionSchema;
+  | UnionSchema
+  | BsonSchema;
 
 export interface FieldSchema {
   type: TypeSchema;
-  optional: boolean; // optional หมายถึง Field บาง Object ไม่มี Property นี้
-  nullable: boolean; // nullable หมายถึง Field มีค่าเป็น null ได้
-  presentCount: number; // presentCount และ totalCount ใช้ตรวจสอบ Field ที่ไม่ปรากฏครบทุก Object
+  optional: boolean;
+  nullable: boolean;
+  presentCount: number;
   totalCount: number;
 }
 

@@ -31,6 +31,7 @@
   .checkbox-label { flex: 1 1 auto; }
   .panel-header { min-height: 60px; padding-inline: 12px; }
   .editor-surface, .output-surface, .code-textarea { min-height: 310px; }
+  .editor-surface,.json-editor-surface, .code-textarea{ min-height: 310px; }
   .line-numbers, .code-textarea, .code-output { font-size: 11px; }
   .toolbar-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .toolbar-actions .button-primary { grid-column: 1 / -1; }

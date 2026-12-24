@@ -3,6 +3,7 @@ export interface SchemaConstraints {
   allowUnion: boolean;
   allowNullable: boolean;
   allowOptional: boolean;
+  allowBson: boolean;
 
   maxDepth: number;
   maxUnionVariants: number;
@@ -14,7 +15,8 @@ export const DEFAULT_SCHEMA_CONSTRAINTS: SchemaConstraints = {
   allowUnion: true,
   allowNullable: true,
   allowOptional: true,
-
+  allowBson: true,
+  
   maxDepth: 128,
   maxUnionVariants: 32,
   maxObjectProperties: 500,
@@ -37,6 +39,7 @@ export type SchemaValidationCode =
   | "NULLABLE_NOT_ALLOWED"
   | "OPTIONAL_NOT_ALLOWED"
   | "UNION_VARIANT_LIMIT"
+  | "BSON_NOT_ALLOWED"
   | "MAX_PROPERTIES_EXCEEDED";
 
 export interface SchemaValidationIssue {

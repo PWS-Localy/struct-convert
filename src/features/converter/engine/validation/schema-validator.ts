@@ -1,7 +1,9 @@
-
 import type { TypeSchema } from "../inference/schema";
 
-import {validateSchema,SchemaNormalizationError} from "../inference/normalize-schema";
+import {
+  validateSchema,
+  SchemaNormalizationError,
+} from "../inference/normalize-schema";
 
 import {
   DEFAULT_SCHEMA_CONSTRAINTS,
@@ -14,7 +16,6 @@ export function validateSchemaConstraints(
   input: unknown,
   constraints: Partial<SchemaConstraints> = {},
 ): SchemaValidationResult {
-
   const options: SchemaConstraints = {
     ...DEFAULT_SCHEMA_CONSTRAINTS,
     ...constraints,
@@ -38,7 +39,7 @@ export function validateSchemaConstraints(
       maxDepth: options.maxDepth,
     });
   } catch (error) {
-   if (error instanceof SchemaNormalizationError) {
+    if (error instanceof SchemaNormalizationError) {
       issues.push({
         code: error.code,
         severity: "error",
@@ -51,6 +52,8 @@ export function validateSchemaConstraints(
         issues,
       };
     }
+
+    throw error;
   }
 
   const schema = input as TypeSchema;
@@ -58,9 +61,7 @@ export function validateSchemaConstraints(
   visit(schema, "$", 0, options, issues);
 
   return {
-    valid: !issues.some(
-      (issue) => issue.severity === "error",
-    ),
+    valid: !issues.some((issue) => issue.severity === "error"),
     issues,
   };
 }
@@ -72,7 +73,6 @@ function visit(
   constraints: SchemaConstraints,
   issues: SchemaValidationIssue[],
 ): void {
-
   if (depth > constraints.maxDepth) {
     issues.push({
       code: "MAX_DEPTH_EXCEEDED",
@@ -92,6 +92,19 @@ function visit(
           severity: "error",
           path,
           message: "Any type is not allowed",
+        });
+      }
+
+      return;
+    }
+
+    case "bson": {
+      if (!constraints.allowBson) {
+        issues.push({
+          code: "BSON_NOT_ALLOWED",
+          severity: "error",
+          path,
+          message: "BSON types are not allowed",
         });
       }
 
