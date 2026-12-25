@@ -259,6 +259,9 @@ export function generateGo(
 
       rootDeclaration =
         `var ${options.variableName ?? defaultVariableName} []${itemType}`;
+    } else if (ctx.declarations.length === 0) {
+      // No struct declared 
+      rootDeclaration = `type ${rootName} []${itemType}`;
     }
   } else {
     rootDeclaration = `type ${rootName} ${goBaseType(
